@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Discord Voice Overlay</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap');
+  :root {
+    --size: 44px;
+    --speak: #23a55a;
+    --bg: rgba(17, 18, 20, .78);
+    --text: #f2f3f5;
+    --muted: #f23f43;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow: hidden; }
+  body { font-family: 'Inter', 'Segoe UI', sans-serif; color: var(--text); padding: 12px; }
+
+  #wrap { display: inline-flex; flex-direction: column; gap: 8px; }
+  #header {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    background: var(--bg); padding: 6px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; letter-spacing: .02em;
+    transition: opacity .3s;
+  }
+  #header svg { width: 15px; height: 15px; opacity: .8; }
+  #header .guild { opacity: .6; font-weight: 500; }
+
+  #list { display: flex; flex-direction: column; gap: 6px; }
+  body.horizontal #list { flex-direction: row; flex-wrap: wrap; }
+
+  .user {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg); border-radius: 999px;
+    padding: 4px 16px 4px 4px; width: max-content;
+    animation: enter .35s cubic-bezier(.2, .9, .3, 1.2) backwards;
+    transition: background .2s, opacity .3s;
+  }
+  .user.leaving { animation: leave .3s ease forwards; }
+  .avatar-box { position: relative; width: var(--size); height: var(--size); flex: none; }
+  .avatar {
+    width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
+    border: 3px solid transparent; transition: border-color .12s, transform .12s;
+  }
+  .user.speaking .avatar { border-color: var(--speak); transform: scale(1.06); box-shadow: 0 0 14px rgba(35,165,90,.7); }
+  .user.speaking .name { color: #fff; }
+  .name { font-size: 15px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.5); color: #dbdee1; transition: color .12s; }
+  .icons { display: flex; gap: 4px; }
+  .icons svg { width: 16px; height: 16px; color: var(--muted); }
+  .user { transition: background .2s, opacity .25s; }
+  .user .avatar { transition: border-color .12s, transform .12s, filter .25s; }
+  .user.quiet { opacity: .45; }
+  .user.quiet .avatar { filter: grayscale(1); }
+
+  body.compact .user { padding: 4px; }
+  body.compact .name { display: none; }
+
+  body.hide-header #header { display: none; }
+
+  @keyframes enter { from { opacity: 0; transform: translateX(-20px) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes leave { to { opacity: 0; transform: translateX(-20px) scale(.9); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="header" style="display:none">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a1 1 0 0 0-1.6-.8L6.7 5H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h2.7l3.7 2.8A1 1 0 0 0 12 21V3Zm3.1 5.3a1 1 0 0 1 1.4 0 5 5 0 0 1 0 7.4 1 1 0 1 1-1.4-1.4 3 3 0 0 0 0-4.6 1 1 0 0 1 0-1.4Zm2.8-2.8a1 1 0 0 1 1.4 0 9 9 0 0 1 0 13 1 1 0 1 1-1.4-1.4 7 7 0 0 0 0-10.2 1 1 0 0 1 0-1.4Z"/></svg>
+    <span class="name-ch"></span><span class="guild"></span>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script>
+// ---- Options via l'URL (ex : overlay.html?layout=horizontal&hideSelf=1)
+const q = new URLSearchParams(location.search);
+const opt = {
+  layout: q.get('layout') || 'vertical',      // vertical | horizontal
+  hideSelf: q.get('hideSelf') === '1',        // cacher ton propre avatar
+  hideHeader: q.get('hideHeader') === '1',    // cacher le nom du salon
+  onlySpeaking: q.get('onlySpeaking') === '1',// n'afficher que ceux qui parlent
+  dimQuiet: q.get('dim') !== '0',             // griser ceux qui ne parlent pas (dim=0 pour désactiver)
+  compact: q.get('compact') === '1',          // avatars seuls, sans pseudo
+  size: parseInt(q.get('size') || '44', 10),  // taille des avatars en px
+  speakColor: q.get('color'),                 // couleur de l'anneau, ex: color=9146ff
+};
+document.body.classList.toggle('horizontal', opt.layout === 'horizontal');
+document.body.classList.toggle('hide-header', opt.hideHeader);
+document.body.classList.toggle('compact', opt.compact);
+document.documentElement.style.setProperty('--size', opt.size + 'px');
+if (opt.speakColor) document.documentElement.style.setProperty('--speak', '#' + opt.speakColor.replace('#', ''));
+
+const ICON_MUTE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.7 11H5a7 7 0 0 0 6 6.9V21h2v-3.1c.9-.1 1.7-.4 2.5-.8L14 15.6c-.6.3-1.3.4-2 .4a5 5 0 0 1-5-5h-.3Zm12.6 0H17c0 .9-.2 1.7-.6 2.4l1.5 1.5c.9-1.1 1.4-2.5 1.4-3.9ZM12 2a3 3 0 0 0-3 3v1.2l6 6V5a3 3 0 0 0-3-3ZM3.3 2.3 2 3.6 20.4 22l1.3-1.3L3.3 2.3ZM9 9.4V11a3 3 0 0 0 4.2 2.7L9 9.4Z"/></svg>';
+const ICON_DEAF = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 11.8-5.1l1.4-1.4A9 9 0 0 0 12 3Zm8.5 3.9-1.5 1.5c.6 1.1 1 2.3 1 3.6v1h-3v8h2a3 3 0 0 0 3-3v-6c0-1.8-.5-3.5-1.5-5.1ZM3.3 2.3 2 3.6 20.4 22l1.3-1.3L3.3 2.3Z"/></svg>';
+
+const list = document.getElementById('list');
+const header = document.getElementById('header');
+const nodes = new Map();
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render(st) {
+  const inVoice = st.discord && st.channel;
+  header.style.display = inVoice && !opt.hideHeader ? '' : 'none';
+  if (inVoice) {
+    header.querySelector('.name-ch').textContent = st.channel.name;
+    header.querySelector('.guild').textContent = st.channel.guild ? '· ' + st.channel.guild : '';
+  }
+
+  let users = inVoice ? st.users : [];
+  if (opt.hideSelf) users = users.filter(u => u.id !== st.me);
+  if (opt.onlySpeaking) users = users.filter(u => u.speaking);
+
+  const seen = new Set();
+  for (const u of users) {
+    seen.add(u.id);
+    let el = nodes.get(u.id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'user';
+      el.innerHTML = '<div class="avatar-box"><img class="avatar" referrerpolicy="no-referrer"></div><span class="name"></span><span class="icons"></span>';
+      nodes.set(u.id, el);
+      list.appendChild(el);
+    }
+    el.classList.remove('leaving');
+    const img = el.querySelector('.avatar');
+    if (img.getAttribute('src') !== u.avatar) img.src = u.avatar;
+    el.querySelector('.name').textContent = u.name;
+    el.querySelector('.icons').innerHTML = (u.deafened ? ICON_DEAF : u.muted ? ICON_MUTE : '');
+    el.classList.toggle('speaking', u.speaking);
+    el.classList.toggle('quiet', opt.dimQuiet && !u.speaking);
+  }
+  for (const [id, el] of nodes) {
+    if (!seen.has(id) && !el.classList.contains('leaving')) {
+      el.classList.add('leaving');
+      setTimeout(() => { if (el.classList.contains('leaving')) { el.remove(); nodes.delete(id); } }, 300);
+    }
+  }
+}
+
+if (q.get('demo') === '1') {
+  // Mode démo : faux salon pour régler la position/taille dans OBS
+  const demo = {
+    discord: true, me: '1', channel: { name: 'Général', guild: 'Mon serveur' },
+    users: [
+      { id: '1', name: 'Toi', avatar: 'https://cdn.discordapp.com/embed/avatars/0.png' },
+      { id: '2', name: 'Alice', avatar: 'https://cdn.discordapp.com/embed/avatars/1.png' },
+      { id: '3', name: 'Bob', avatar: 'https://cdn.discordapp.com/embed/avatars/2.png', muted: true },
+      { id: '4', name: 'Charlie', avatar: 'https://cdn.discordapp.com/embed/avatars/3.png', deafened: true },
+    ],
+  };
+  const tick = () => {
+    demo.users.forEach(u => u.speaking = !u.muted && !u.deafened && Math.random() < .45);
+    render(demo);
+  };
+  tick(); setInterval(tick, 900);
+} else {
+  const es = new EventSource('/events');
+  es.onmessage = (e) => render(JSON.parse(e.data));
+  es.onerror = () => render({ discord: false, users: [] });
+}
+</script>
+</body>
+</html>

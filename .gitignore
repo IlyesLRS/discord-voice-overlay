@@ -1,0 +1,6 @@
+config.json
+token.json
+overlay.log
+dist/
+sea-prep.blob
+node_modules/

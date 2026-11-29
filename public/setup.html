@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord Voice Overlay — Configuration</title>
+<link rel="icon" href="/icon.ico">
+<style>
+  :root {
+    --bg: #111214; --card: #1b1c1f; --line: #2b2d31; --text: #f2f3f5; --sub: #a5a8ae;
+    --accent: #5865f2; --accent-h: #4752c4; --ok: #23a55a; --warn: #f0b232; --err: #f23f43;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.55 'Segoe UI', Inter, system-ui, sans-serif; padding: 40px 20px 80px; }
+  main { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+  h1 + p { color: var(--sub); margin-top: 4px; }
+  h2 { font-size: 17px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  ol { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: #dbdee1; }
+  a { color: #00a8fc; }
+  code, .copy-field { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 13.5px; }
+  .copy-field { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 8px 12px; margin-top: 6px; word-break: break-all; }
+  .copy-field span { flex: 1; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; background: var(--accent); color: #fff; transition: background .15s; }
+  button:hover { background: var(--accent-h); }
+  button.ghost { background: #2b2d31; }
+  button.ghost:hover { background: #35373c; }
+  button.small { padding: 5px 10px; font-size: 13px; }
+  label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sub); margin: 14px 0 6px; }
+  input[type=text], input[type=password] { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 14px Consolas, monospace; outline: none; }
+  input:focus { border-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .msg { font-size: 14px; }
+  .msg.err { color: var(--err); } .msg.ok { color: var(--ok); }
+
+  #status { display: flex; align-items: center; gap: 14px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--sub); box-shadow: 0 0 0 4px rgba(255,255,255,.05); }
+  .dot.connected { background: var(--ok); box-shadow: 0 0 0 4px rgba(35,165,90,.2); }
+  .dot.searching, .dot.authorizing { background: var(--warn); animation: pulse 1.2s infinite; }
+  .dot.error { background: var(--err); box-shadow: 0 0 0 4px rgba(242,63,67,.2); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #status-title { font-weight: 700; }
+  #status-text { color: var(--sub); font-size: 14px; }
+  #voice { margin-top: 12px; color: var(--sub); font-size: 14px; }
+
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 16px; margin-top: 4px; }
+  .opts label.chk { display: flex; gap: 8px; align-items: center; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; color: var(--text); margin: 0; cursor: pointer; }
+  .opts .inline { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .opts input[type=number] { width: 70px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  .opts input[type=color] { width: 36px; height: 26px; border: 0; background: none; cursor: pointer; }
+  .preview { margin-top: 16px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line);
+    background: repeating-conic-gradient(#26282c 0 25%, #1f2124 0 50%) 0 0 / 22px 22px; }
+  .preview iframe { width: 100%; height: 280px; border: 0; display: block; }
+  .hint { color: var(--sub); font-size: 13.5px; margin-top: 10px; }
+  label.switch { display: flex; gap: 10px; align-items: center; text-transform: none; letter-spacing: 0; font-size: 14.5px; font-weight: 500; color: var(--text); margin: 0; cursor: pointer; }
+  label.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .card.install { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(88,101,242,.25), 0 10px 30px rgba(0,0,0,.25); }
+  .checks { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  button:disabled { opacity: .6; cursor: default; }
+  details summary { cursor: pointer; color: var(--sub); font-size: 14px; }
+  details[open] summary { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>🎧 Discord Voice Overlay</h1>
+    <p>Affiche sur ton stream le salon vocal Discord où tu es, qui est présent et qui parle.</p>
+  </div>
+
+  <section class="card">
+    <div id="status">
+      <div class="dot" id="dot"></div>
+      <div>
+        <div id="status-title">Chargement…</div>
+        <div id="status-text"></div>
+      </div>
+    </div>
+    <div id="voice"></div>
+    <div class="row" id="status-actions" style="display:none">
+      <button class="ghost small" id="reconnect">Reconnecter</button>
+      <button class="ghost small" id="reauth">Réautoriser dans Discord</button>
+    </div>
+  </section>
+
+  <section class="card install" id="install-card" style="display:none">
+    <h2><span class="num">0</span> Installation</h2>
+    <p style="color:#dbdee1">Le programme est pour l'instant dans <code id="cur-dir"></code>. Range-le dans un dossier à lui :</p>
+    <label>Dossier d'installation</label>
+    <div class="copy-field"><span id="inst-dir"></span><button class="small ghost" id="browse">Changer…</button></div>
+    <div class="checks">
+      <label class="switch"><input type="checkbox" id="opt-desktop" checked> Créer un raccourci sur le bureau</label>
+      <label class="switch"><input type="checkbox" id="opt-start" checked> Ajouter au menu Démarrer</label>
+      <label class="switch"><input type="checkbox" id="opt-remove" checked> Supprimer le fichier téléchargé une fois installé</label>
+    </div>
+    <div class="row">
+      <button id="install">Installer</button>
+      <button class="ghost" id="skip">Ne pas installer</button>
+      <span class="msg" id="inst-msg"></span>
+    </div>
+  </section>
+
+  <section class="card" id="setup-card">
+    <h2><span class="num">1</span> Crée ton application Discord (2 min, une seule fois)</h2>
+    <ol>
+      <li>Ouvre le <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">portail développeur Discord</a> et connecte-toi avec <b>ton compte Discord habituel</b>.</li>
+      <li>Clique <b>New Application</b>, donne-lui un nom (ex : <i>Mon overlay</i>), accepte les conditions, <b>Create</b>.</li>
+      <li>Dans le menu à gauche, va dans <b>OAuth2</b>.</li>
+      <li>Dans <b>Redirects</b>, clique <b>Add Redirect</b> et colle exactement :
+        <div class="copy-field"><span id="redirect">http://localhost:3000/callback</span><button class="small ghost" data-copy="redirect">Copier</button></div>
+        puis clique <b>Save Changes</b> en bas.
+      </li>
+      <li>Toujours dans OAuth2 : copie le <b>Client ID</b>, puis clique <b>Reset Secret</b> et copie le <b>Client Secret</b>.</li>
+    </ol>
+
+    <h2 style="margin-top:26px"><span class="num">2</span> Colle tes identifiants</h2>
+    <form id="cfg" autocomplete="off">
+      <label for="cid">Client ID</label>
+      <input type="text" id="cid" placeholder="1234567890123456789" inputmode="numeric">
+      <label for="csec">Client Secret</label>
+      <input type="password" id="csec" placeholder="••••••••••••••••••••••••••••••••">
+      <div class="row">
+        <button type="submit">Enregistrer et connecter</button>
+        <span class="msg" id="cfg-msg"></span>
+      </div>
+      <p class="hint">Ces infos restent sur ton PC (fichier <code>config.json</code> à côté du programme). Ne les montre jamais en stream.</p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> Ajoute l'overlay dans OBS</h2>
+    <p style="color:#dbdee1">Dans OBS : <b>Sources → + → Navigateur</b>, colle cette URL, largeur <b>400</b>, hauteur <b>600</b>.</p>
+    <div class="copy-field"><span id="obs-url"></span><button class="small" data-copy="obs-url">Copier</button></div>
+
+    <label>Personnalisation</label>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" data-opt="layout" data-val="horizontal"> Disposition horizontale</label>
+      <label class="chk"><input type="checkbox" data-opt="compact"> Avatars seuls (sans pseudo)</label>
+      <label class="chk"><input type="checkbox" data-opt="hideSelf"> Me cacher</label>
+      <label class="chk"><input type="checkbox" data-opt="hideHeader"> Cacher le nom du salon</label>
+      <label class="chk"><input type="checkbox" data-opt="onlySpeaking"> Seulement ceux qui parlent</label>
+      <label class="chk"><input type="checkbox" id="dim" checked> Griser ceux qui ne parlent pas</label>
+      <span class="inline">Taille <input type="number" id="size" min="24" max="128" value="44"> px</span>
+      <span class="inline">Couleur quand on parle <input type="color" id="color" value="#23a55a"></span>
+    </div>
+
+    <div class="preview"><iframe id="preview" title="Aperçu"></iframe></div>
+    <p class="hint">Aperçu en mode démo. Dans OBS, l'overlay est transparent et n'affiche rien quand tu n'es pas en vocal.</p>
+  </section>
+
+  <section class="card" id="bg-card" style="display:none">
+    <h2>🖥️ Arrière-plan</h2>
+    <p style="color:#dbdee1">L'overlay tourne en arrière-plan : aucune fenêtre à garder ouverte, et tu peux fermer cette page.
+      Tu le retrouves grâce à l'icône près de l'horloge (clic droit → configuration, URL pour OBS, quitter).</p>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="autostart"> Lancer automatiquement au démarrage de Windows</label>
+    </div>
+    <div class="row">
+      <button class="ghost small" id="quit">Arrêter l'overlay</button>
+      <span class="msg" id="bg-msg"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Problèmes fréquents</summary>
+      <ol>
+        <li><b>« Discord introuvable »</b> : lance l'application Discord sur ce PC (la version navigateur ne marche pas).</li>
+        <li><b>« Redirect manquant »</b> : l'URL de l'étape 1 n'a pas été ajoutée ou pas sauvegardée (bouton <i>Save Changes</i>).</li>
+        <li><b>« Client Secret incorrect »</b> : refais <i>Reset Secret</i> et recolle la nouvelle valeur.</li>
+        <li><b>Accès refusé</b> : tu dois être connecté dans Discord avec le même compte que celui qui a créé l'application.</li>
+        <li>Le programme tourne en arrière-plan : pour l'arrêter, clic droit sur son icône près de l'horloge → <i>Quitter</i> (ou le bouton ci-dessus). Relancer l'exe rouvre cette page.</li>
+        <li>Un souci ? Le journal se trouve dans <code>overlay.log</code>, à côté du programme.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let overlayBase = location.origin + '/overlay.html';
+let firstLoad = true;
+
+const TITLES = {
+  setup: 'Configuration requise',
+  searching: 'En attente de Discord',
+  authorizing: 'Autorisation en attente',
+  connected: 'Connecté',
+  error: 'Erreur',
+};
+
+async function refresh() {
+  let s;
+  try { s = await (await fetch('/api/status', { cache: 'no-store' })).json(); }
+  catch { if (installing) return; $('dot').className = 'dot error'; $('status-title').textContent = 'Programme arrêté'; $('status-text').textContent = 'Relance DiscordVoiceOverlay.'; return; }
+
+  $('dot').className = 'dot ' + s.status;
+  $('status-title').textContent = TITLES[s.status] || s.status;
+  $('status-text').textContent = s.statusText || '';
+  $('status-actions').style.display = s.configured ? '' : 'none';
+  $('redirect').textContent = s.redirectUri;
+  overlayBase = s.overlayUrl;
+
+  renderInstall(s);
+
+  if (s.platform === 'win32') {
+    $('bg-card').style.display = '';
+    if (!autostartBusy) $('autostart').checked = !!s.autostart;
+  }
+
+  if (s.status === 'connected') {
+    const v = s.voice;
+    $('voice').textContent = v.channel
+      ? `🔊 En vocal : ${v.channel.guild ? v.channel.guild + ' / ' : ''}${v.channel.name} — ${v.users.length} personne(s)` + (v.users.some(u => u.speaking) ? ' · parle : ' + v.users.filter(u => u.speaking).map(u => u.name).join(', ') : '')
+      : '🔇 Tu n\'es dans aucun salon vocal pour le moment.';
+  } else $('voice').textContent = '';
+
+  if (firstLoad) {
+    firstLoad = false;
+    if (s.clientId) $('cid').value = s.clientId;
+    if (s.configured) $('csec').placeholder = 'Déjà enregistré (laisse vide pour le garder)';
+    updateUrl();
+  }
+}
+
+$('cfg').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('cfg-msg');
+  msg.className = 'msg'; msg.textContent = 'Enregistrement…';
+  const r = await fetch('/api/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientId: $('cid').value, clientSecret: $('csec').value }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) {
+    msg.className = 'msg ok'; msg.textContent = '✓ Enregistré. Regarde Discord : une fenêtre d\'autorisation va s\'ouvrir.';
+    $('csec').value = ''; $('csec').placeholder = 'Déjà enregistré (laisse vide pour le garder)';
+    refresh();
+  } else { msg.className = 'msg err'; msg.textContent = j.error || 'Erreur'; }
+});
+
+let autostartBusy = false;
+$('autostart').addEventListener('change', async (e) => {
+  autostartBusy = true;
+  const r = await fetch('/api/autostart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: e.target.checked }) });
+  const j = await r.json().catch(() => ({}));
+  $('bg-msg').className = 'msg ' + (r.ok ? 'ok' : 'err');
+  $('bg-msg').textContent = r.ok ? (j.autostart ? '✓ Se lancera au démarrage de Windows' : '✓ Démarrage automatique désactivé') : (j.error || 'Erreur');
+  autostartBusy = false;
+  refresh();
+});
+$('quit').addEventListener('click', async () => {
+  await fetch('/api/quit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  $('bg-msg').className = 'msg'; $('bg-msg').textContent = 'Overlay arrêté. Relance DiscordVoiceOverlay pour le redémarrer.';
+});
+
+let instDir = null;
+let installing = false;
+function renderInstall(s) {
+  const i = s.install || {};
+  const show = i.available && i.needed && !installing;
+  if (!installing) $('install-card').style.display = show ? '' : 'none';
+  if (!show) return;
+  $('cur-dir').textContent = i.current;
+  if (!instDir) instDir = i.defaultDir;
+  $('inst-dir').textContent = instDir;
+}
+$('browse').addEventListener('click', async () => {
+  $('browse').disabled = true;
+  $('inst-msg').className = 'msg'; $('inst-msg').textContent = 'Une fenêtre Windows s\'est ouverte pour choisir le dossier…';
+  try {
+    const r = await fetch('/api/browse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start: instDir }) });
+    const j = await r.json();
+    if (j.dir) { instDir = j.dir; $('inst-dir').textContent = instDir; }
+    $('inst-msg').textContent = j.error || '';
+  } catch { $('inst-msg').textContent = ''; }
+  $('browse').disabled = false;
+});
+$('install').addEventListener('click', async () => {
+  const msg = $('inst-msg');
+  $('install').disabled = true; $('skip').disabled = true;
+  msg.className = 'msg'; msg.textContent = 'Installation…';
+  const r = await fetch('/api/install', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dir: instDir, desktop: $('opt-desktop').checked, startMenu: $('opt-start').checked, removeOriginal: $('opt-remove').checked }),
+  }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : {};
+  if (!r || !r.ok) {
+    msg.className = 'msg err'; msg.textContent = j.error || 'Erreur pendant l\'installation';
+    $('install').disabled = false; $('skip').disabled = false;
+    return;
+  }
+  if (!j.restarting) { msg.className = 'msg ok'; msg.textContent = '✓ Installé'; setTimeout(refresh, 500); return; }
+  installing = true;
+  msg.className = 'msg ok'; msg.textContent = '✓ Installé dans ' + j.dir + '. Redémarrage depuis le nouveau dossier…';
+  // on attend que la copie installée réponde, puis on recharge la page
+  const t0 = Date.now();
+  const wait = setInterval(async () => {
+    try {
+      const st = await (await fetch('/api/status', { cache: 'no-store' })).json();
+      if (st.install && st.install.current.toLowerCase() === j.dir.toLowerCase()) { clearInterval(wait); location.reload(); }
+    } catch {}
+    if (Date.now() - t0 > 30000) { clearInterval(wait); msg.className = 'msg err'; msg.textContent = 'Le redémarrage prend du temps : lance « Discord Voice Overlay » depuis ton bureau.'; }
+  }, 700);
+});
+$('skip').addEventListener('click', async () => {
+  await fetch('/api/install-skip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  $('install-card').style.display = 'none';
+});
+
+const post = (u) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(refresh);
+$('reconnect').onclick = () => post('/api/reconnect');
+$('reauth').onclick = () => post('/api/reauth');
+
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  const text = $(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  const old = b.textContent; b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = old, 1400);
+}));
+
+function buildParams() {
+  const p = new URLSearchParams();
+  document.querySelectorAll('[data-opt]').forEach(c => { if (c.checked) p.set(c.dataset.opt, c.dataset.val || '1'); });
+  if (!$('dim').checked) p.set('dim', '0');
+  if ($('size').value && $('size').value !== '44') p.set('size', $('size').value);
+  const col = $('color').value.replace('#', '');
+  if (col.toLowerCase() !== '23a55a') p.set('color', col);
+  return p;
+}
+let previewTimer;
+function updateUrl() {
+  const p = buildParams();
+  const qs = p.toString();
+  $('obs-url').textContent = overlayBase + (qs ? '?' + qs : '');
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => { p.set('demo', '1'); $('preview').src = '/overlay.html?' + p.toString(); }, 150);
+}
+document.querySelectorAll('.opts input').forEach(i => i.addEventListener('input', updateUrl));
+
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>

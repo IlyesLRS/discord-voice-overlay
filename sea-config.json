@@ -1,0 +1,12 @@
+{
+  "main": "server.js",
+  "output": "sea-prep.blob",
+  "disableExperimentalSEAWarning": true,
+  "assets": {
+    "public/overlay.html": "public/overlay.html",
+    "public/setup.html": "public/setup.html",
+    "public/tray.ps1": "public/tray.ps1",
+    "public/helper.ps1": "public/helper.ps1",
+    "public/icon.ico": "public/icon.ico"
+  }
+}
