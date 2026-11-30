@@ -4,68 +4,71 @@
 <meta charset="utf-8">
 <title>Discord Voice Overlay</title>
 <style>
+  /* Style par défaut. Tous les sélecteurs sont dans :where() (spécificité nulle) :
+     n'importe quelle règle du CSS personnalisé l'emporte, même une simple « .name { … } ». */
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap');
-  :root {
+  :where(:root) {
     --size: 44px;
     --speak: #23a55a;
     --bg: rgba(17, 18, 20, .78);
     --text: #f2f3f5;
+    --name: #dbdee1;
     --muted: #f23f43;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: transparent; overflow: hidden; }
-  body { font-family: 'Inter', 'Segoe UI', sans-serif; color: var(--text); padding: 12px; }
+  :where(*) { box-sizing: border-box; margin: 0; padding: 0; }
+  :where(html, body) { background: transparent; overflow: hidden; }
+  :where(body) { font-family: 'Inter', 'Segoe UI', sans-serif; color: var(--text); padding: 12px; }
 
-  #wrap { display: inline-flex; flex-direction: column; gap: 8px; }
-  #header {
+  :where(#wrap) { display: inline-flex; flex-direction: column; gap: 8px; }
+  :where(#header) {
     display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
     background: var(--bg); padding: 6px 12px; border-radius: 999px;
     font-size: 13px; font-weight: 700; letter-spacing: .02em;
     transition: opacity .3s;
   }
-  #header svg { width: 15px; height: 15px; opacity: .8; }
-  #header .guild { opacity: .6; font-weight: 500; }
+  :where(#header svg) { width: 15px; height: 15px; opacity: .8; }
+  :where(#header .guild) { opacity: .6; font-weight: 500; }
 
-  #list { display: flex; flex-direction: column; gap: 6px; }
-  body.horizontal #list { flex-direction: row; flex-wrap: wrap; }
+  :where(#list) { display: flex; flex-direction: column; gap: 6px; }
+  :where(body.horizontal #list) { flex-direction: row; flex-wrap: wrap; }
 
-  .user {
+  :where(.user) {
     display: flex; align-items: center; gap: 10px;
     background: var(--bg); border-radius: 999px;
     padding: 4px 16px 4px 4px; width: max-content;
     animation: enter .35s cubic-bezier(.2, .9, .3, 1.2) backwards;
-    transition: background .2s, opacity .3s;
+    transition: background .2s, opacity .25s;
   }
-  .user.leaving { animation: leave .3s ease forwards; }
-  .avatar-box { position: relative; width: var(--size); height: var(--size); flex: none; }
-  .avatar {
+  :where(.user.leaving) { animation: leave .3s ease forwards; }
+  :where(.avatar-box) { position: relative; width: var(--size); height: var(--size); flex: none; }
+  :where(.avatar) {
     width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
-    border: 3px solid transparent; transition: border-color .12s, transform .12s;
+    border: 3px solid transparent; transition: border-color .12s, transform .12s, filter .25s;
   }
-  .user.speaking .avatar { border-color: var(--speak); transform: scale(1.06); box-shadow: 0 0 14px rgba(35,165,90,.7); }
-  .user.speaking .name { color: #fff; }
-  .name { font-size: 15px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.5); color: #dbdee1; transition: color .12s; }
-  .icons { display: flex; gap: 4px; }
-  .icons svg { width: 16px; height: 16px; color: var(--muted); }
-  .user { transition: background .2s, opacity .25s; }
-  .user .avatar { transition: border-color .12s, transform .12s, filter .25s; }
-  .user.quiet { opacity: .45; }
-  .user.quiet .avatar { filter: grayscale(1); }
+  :where(.name) { font-size: 15px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.5); color: var(--name); transition: color .12s; }
+  :where(.user.speaking .avatar) { border-color: var(--speak); transform: scale(1.06); box-shadow: 0 0 14px var(--speak); }
+  :where(.user.speaking .name) { color: #fff; }
+  :where(.icons) { display: flex; gap: 4px; }
+  :where(.icons svg) { width: 16px; height: 16px; color: var(--muted); }
+  :where(.user.quiet) { opacity: .45; }
+  :where(.user.quiet .avatar) { filter: grayscale(1); }
 
-  body.compact .user { padding: 4px; }
-  body.compact .name { display: none; }
-
-  body.hide-header #header { display: none; }
+  :where(body.compact .user) { padding: 4px; }
+  :where(body.compact .name) { display: none; }
+  :where(body.hide-header #header) { display: none; }
 
   @keyframes enter { from { opacity: 0; transform: translateX(-20px) scale(.9); } to { opacity: 1; transform: none; } }
   @keyframes leave { to { opacity: 0; transform: translateX(-20px) scale(.9); } }
 </style>
+<!-- CSS personnalisé (page de configuration → « CSS personnalisé ») : chargé après le style par défaut -->
+<link rel="stylesheet" id="custom-css" href="/custom.css">
+<style id="preview-css"></style>
 </head>
 <body>
 <div id="wrap">
   <div id="header" style="display:none">
     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a1 1 0 0 0-1.6-.8L6.7 5H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h2.7l3.7 2.8A1 1 0 0 0 12 21V3Zm3.1 5.3a1 1 0 0 1 1.4 0 5 5 0 0 1 0 7.4 1 1 0 1 1-1.4-1.4 3 3 0 0 0 0-4.6 1 1 0 0 1 0-1.4Zm2.8-2.8a1 1 0 0 1 1.4 0 9 9 0 0 1 0 13 1 1 0 1 1-1.4-1.4 7 7 0 0 0 0-10.2 1 1 0 0 1 0-1.4Z"/></svg>
-    <span class="name-ch"></span><span class="guild"></span>
+    <span class="channel-name name-ch"></span><span class="guild"></span>
   </div>
   <div id="list"></div>
 </div>
@@ -126,8 +129,12 @@ function render(st) {
     if (img.getAttribute('src') !== u.avatar) img.src = u.avatar;
     el.querySelector('.name').textContent = u.name;
     el.querySelector('.icons').innerHTML = (u.deafened ? ICON_DEAF : u.muted ? ICON_MUTE : '');
-    el.classList.toggle('speaking', u.speaking);
+    el.dataset.userId = u.id;
+    el.classList.toggle('speaking', !!u.speaking);
     el.classList.toggle('quiet', opt.dimQuiet && !u.speaking);
+    el.classList.toggle('muted', !!u.muted && !u.deafened);
+    el.classList.toggle('deafened', !!u.deafened);
+    el.classList.toggle('self', u.id === st.me);
   }
   for (const [id, el] of nodes) {
     if (!seen.has(id) && !el.classList.contains('leaving')) {
@@ -136,6 +143,21 @@ function render(st) {
     }
   }
 }
+
+// ---- CSS personnalisé : rechargé en direct quand il est enregistré
+function reloadCustomCss() {
+  const link = document.getElementById('custom-css');
+  link.href = '/custom.css?v=' + Date.now();
+}
+// Aperçu en direct depuis la page de configuration (même origine uniquement)
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'preview-css') return;
+  document.getElementById('preview-css').textContent = e.data.css;
+  document.getElementById('custom-css').disabled = e.data.css !== null;
+});
+
+const es = new EventSource('/events');
+es.addEventListener('css', reloadCustomCss);
 
 if (q.get('demo') === '1') {
   // Mode démo : faux salon pour régler la position/taille dans OBS
@@ -154,7 +176,6 @@ if (q.get('demo') === '1') {
   };
   tick(); setInterval(tick, 900);
 } else {
-  const es = new EventSource('/events');
   es.onmessage = (e) => render(JSON.parse(e.data));
   es.onerror = () => render({ discord: false, users: [] });
 }

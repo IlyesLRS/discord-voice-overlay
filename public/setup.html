@@ -59,6 +59,13 @@
   .card.install { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(88,101,242,.25), 0 10px 30px rgba(0,0,0,.25); }
   .checks { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
   button:disabled { opacity: .6; cursor: default; }
+  #css-editor { width: 100%; min-height: 220px; margin-top: 12px; resize: vertical; background: var(--bg); color: #e6e6e6;
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font: 13.5px/1.55 Consolas, 'Cascadia Mono', monospace; tab-size: 2; outline: none; }
+  #css-editor:focus { border-color: var(--accent); }
+  select { font: inherit; font-size: 14px; background: #2b2d31; color: var(--text); border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  table.ref { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+  table.ref td { padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; color: #dbdee1; }
+  table.ref td:first-child { white-space: nowrap; width: 1%; }
   details summary { cursor: pointer; color: var(--sub); font-size: 14px; }
   details[open] summary { margin-bottom: 10px; }
 </style>
@@ -148,6 +155,44 @@
 
     <div class="preview"><iframe id="preview" title="Aperçu"></iframe></div>
     <p class="hint">Aperçu en mode démo. Dans OBS, l'overlay est transparent et n'affiche rien quand tu n'es pas en vocal.</p>
+  </section>
+
+  <section class="card" id="css-card">
+    <h2>🎨 CSS personnalisé</h2>
+    <p style="color:#dbdee1">Change complètement le style de l'overlay. L'aperçu ci-dessus se met à jour pendant que tu tapes ;
+      clique <b>Enregistrer</b> pour l'appliquer dans OBS (sans avoir à actualiser la source).</p>
+    <div class="row" style="margin-top:12px">
+      <select id="css-example">
+        <option value="">➕ Ajouter un exemple…</option>
+      </select>
+    </div>
+    <textarea id="css-editor" spellcheck="false" placeholder="/* Exemple : pseudos en jaune */&#10;.name { color: #ffd84d; }"></textarea>
+    <div class="row">
+      <button id="css-save">Enregistrer</button>
+      <button class="ghost" id="css-revert">Annuler les modifications</button>
+      <button class="ghost" id="css-clear">Tout effacer</button>
+      <span class="msg" id="css-msg"></span>
+    </div>
+    <details style="margin-top:16px">
+      <summary>Éléments que tu peux styliser</summary>
+      <table class="ref">
+        <tr><td><code>#header</code></td><td>Bulle du nom du salon (<code>.channel-name</code>, <code>.guild</code>)</td></tr>
+        <tr><td><code>#list</code></td><td>Conteneur de la liste des personnes</td></tr>
+        <tr><td><code>.user</code></td><td>Bulle d'une personne</td></tr>
+        <tr><td><code>.user.speaking</code></td><td>…qui parle</td></tr>
+        <tr><td><code>.user.quiet</code></td><td>…qui ne parle pas (si le grisage est activé)</td></tr>
+        <tr><td><code>.user.muted</code> / <code>.user.deafened</code></td><td>…muette / en sourdine</td></tr>
+        <tr><td><code>.user.self</code></td><td>Toi</td></tr>
+        <tr><td><code>.user[data-user-id="123…"]</code></td><td>Une personne précise (ID Discord)</td></tr>
+        <tr><td><code>.avatar</code>, <code>.avatar-box</code></td><td>Image de profil et son cadre</td></tr>
+        <tr><td><code>.name</code></td><td>Pseudo</td></tr>
+        <tr><td><code>.icons</code></td><td>Icônes muet / sourdine</td></tr>
+        <tr><td><code>body.horizontal</code>, <code>body.compact</code></td><td>Disposition horizontale, avatars seuls</td></tr>
+        <tr><td><code>--size</code>, <code>--speak</code>, <code>--bg</code>, <code>--name</code>, <code>--text</code>, <code>--muted</code></td><td>Variables : taille des avatars, couleur quand on parle, fond des bulles, couleur des pseudos, texte, icônes</td></tr>
+      </table>
+      <p class="hint">Toute règle écrite ici remplace le style par défaut, même un simple <code>.name { … }</code>. Les animations d'entrée et de sortie s'appellent <code>enter</code> et <code>leave</code> (tu peux les redéfinir avec <code>@keyframes</code>).
+        Pour une police Google Fonts, mets la ligne <code>@import</code> tout en haut.</p>
+    </details>
   </section>
 
   <section class="card" id="bg-card" style="display:none">
@@ -309,6 +354,97 @@ $('skip').addEventListener('click', async () => {
   await fetch('/api/install-skip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   $('install-card').style.display = 'none';
 });
+
+// ---------------------------------------------------------------- CSS personnalisé
+const CSS_EXAMPLES = [
+  ['Néon violet', `/* Néon violet */
+:root { --speak: #b16cff; }
+.user { background: rgba(20, 0, 40, .75); border: 1px solid rgba(177, 108, 255, .35); }
+.user.speaking { box-shadow: 0 0 18px rgba(177, 108, 255, .55); }
+.user.speaking .avatar { box-shadow: 0 0 22px #b16cff; }`],
+  ['Sans fond, texte contouré', `/* Sans fond, texte bien lisible */
+.user, #header { background: none; }
+.name { font-size: 18px; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 4px #000; }`],
+  ['Avatars carrés', `/* Avatars carrés */
+.avatar { border-radius: 12px; }
+.user { border-radius: 14px; }`],
+  ['Pseudo sous l\'avatar (grille)', `/* Grille : pseudo sous l'avatar */
+#list { flex-direction: row; flex-wrap: wrap; gap: 14px; }
+.user { flex-direction: column; background: none; padding: 0; gap: 6px; }
+.name { font-size: 13px; }`],
+  ['Gros avatar pour celui qui parle', `/* Celui qui parle grossit */
+.user .avatar-box { transition: width .15s, height .15s; }
+.user.speaking .avatar-box { width: calc(var(--size) * 1.35); height: calc(var(--size) * 1.35); }`],
+  ['Masquer les muets / sourds', `/* Masquer les personnes muettes ou en sourdine */
+.user.muted, .user.deafened { display: none; }`],
+  ['Police Google Fonts', `@import url('https://fonts.googleapis.com/css2?family=Bangers&display=swap');
+/* Police personnalisée (la ligne @import doit rester tout en haut) */
+.name, #header { font-family: 'Bangers', cursive; font-size: 20px; letter-spacing: 1px; }`],
+];
+const cssEditor = $('css-editor');
+let savedCss = '';
+CSS_EXAMPLES.forEach(([label], i) => {
+  const o = document.createElement('option'); o.value = String(i); o.textContent = label; $('css-example').appendChild(o);
+});
+
+function sendPreviewCss() {
+  const frame = $('preview');
+  if (!frame.contentWindow) return;
+  const css = cssEditor.value === savedCss ? null : cssEditor.value; // null = utiliser le CSS enregistré
+  frame.contentWindow.postMessage({ type: 'preview-css', css }, location.origin);
+}
+function updateCssState() {
+  const dirty = cssEditor.value !== savedCss;
+  $('css-msg').className = 'msg' + (dirty ? '' : ' ok');
+  $('css-msg').textContent = dirty ? '● Modifications non enregistrées' : (savedCss ? '✓ Appliqué dans OBS' : '');
+}
+let cssTimer;
+cssEditor.addEventListener('input', () => {
+  clearTimeout(cssTimer);
+  cssTimer = setTimeout(sendPreviewCss, 120);
+  updateCssState();
+});
+// Tab = indentation, Ctrl+S = enregistrer
+cssEditor.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && !e.shiftKey) {
+    e.preventDefault();
+    const { selectionStart: a, selectionEnd: b, value: v } = cssEditor;
+    cssEditor.value = v.slice(0, a) + '  ' + v.slice(b);
+    cssEditor.selectionStart = cssEditor.selectionEnd = a + 2;
+    cssEditor.dispatchEvent(new Event('input'));
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveCss(); }
+});
+$('preview').addEventListener('load', sendPreviewCss);
+
+async function loadCss() {
+  try { savedCss = await (await fetch('/custom.css', { cache: 'no-store' })).text(); } catch { savedCss = ''; }
+  cssEditor.value = savedCss;
+  updateCssState();
+}
+async function saveCss() {
+  const r = await fetch('/api/css', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ css: cssEditor.value }) }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : {};
+  if (!r || !r.ok) { $('css-msg').className = 'msg err'; $('css-msg').textContent = j.error || 'Erreur pendant l\'enregistrement'; return; }
+  savedCss = cssEditor.value;
+  updateCssState();
+  sendPreviewCss();
+}
+$('css-save').addEventListener('click', saveCss);
+$('css-revert').addEventListener('click', () => { cssEditor.value = savedCss; updateCssState(); sendPreviewCss(); });
+$('css-clear').addEventListener('click', () => { cssEditor.value = ''; updateCssState(); sendPreviewCss(); });
+$('css-example').addEventListener('change', (e) => {
+  const ex = CSS_EXAMPLES[e.target.value];
+  e.target.value = '';
+  if (!ex) return;
+  const snippet = ex[1];
+  const cur = cssEditor.value.trim();
+  // un @import doit être en tête du fichier
+  cssEditor.value = snippet.startsWith('@import') ? snippet + (cur ? '\n\n' + cur : '') + '\n' : (cur ? cur + '\n\n' : '') + snippet + '\n';
+  cssEditor.dispatchEvent(new Event('input'));
+  cssEditor.focus();
+});
+loadCss();
 
 const post = (u) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(refresh);
 $('reconnect').onclick = () => post('/api/reconnect');

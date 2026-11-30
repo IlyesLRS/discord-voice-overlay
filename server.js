@@ -29,6 +29,8 @@ const DATA_DIR = IS_EXE ? path.dirname(process.execPath) : __dirname; // config/
 const PUBLIC_DIR = path.join(__dirname, 'public');                    // inclus dans l'exe
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const TOKEN_PATH = path.join(DATA_DIR, 'token.json');
+const CSS_PATH = path.join(DATA_DIR, 'custom.css');
+const CSS_MAX = 200 * 1024;
 
 // En arrière-plan il n'y a pas de console : on écrit le journal dans overlay.log
 if (BACKGROUND) {
@@ -139,6 +141,10 @@ function statusPayload() {
 // ---------------------------------------------------------------- SSE
 const clients = new Set();
 let broadcastTimer = null;
+function broadcastCss() {
+  for (const res of clients) res.write('event: css\ndata: 1\n\n');
+}
+
 function broadcast() {
   if (broadcastTimer) return;
   broadcastTimer = setTimeout(() => {
@@ -157,10 +163,10 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function readBody(req) {
+function readBody(req, max = 10_000) {
   return new Promise((resolve, reject) => {
     let data = '';
-    req.on('data', (c) => { data += c; if (data.length > 10_000) { reject(new Error('too big')); req.destroy(); } });
+    req.on('data', (c) => { data += c; if (data.length > max) { reject(new Error('too big')); req.destroy(); } });
     req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch (e) { reject(e); } });
   });
 }
@@ -184,6 +190,27 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/status') return json(res, 200, statusPayload());
+
+  // CSS personnalisé
+  if (url.pathname === '/custom.css') {
+    let css = '';
+    try { css = fs.readFileSync(CSS_PATH, 'utf8'); } catch {}
+    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(css);
+  }
+  if (url.pathname === '/api/css' && req.method === 'POST') {
+    if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'JSON attendu' });
+    try {
+      const body = await readBody(req, CSS_MAX + 10_000);
+      const css = typeof body.css === 'string' ? body.css : '';
+      if (Buffer.byteLength(css) > CSS_MAX) return json(res, 413, { error: 'CSS trop long (200 Ko maximum)' });
+      if (css.trim()) fs.writeFileSync(CSS_PATH, css);
+      else { try { fs.unlinkSync(CSS_PATH); } catch {} }
+      console.log(`CSS personnalisé ${css.trim() ? 'enregistré' : 'supprimé'} (${Buffer.byteLength(css)} octets)`);
+      broadcastCss();
+      return json(res, 200, { ok: true });
+    } catch { return json(res, 400, { error: 'Requête invalide' }); }
+  }
 
   if (url.pathname === '/api/config' && req.method === 'POST') {
     if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'JSON attendu' });
@@ -764,6 +791,7 @@ async function doInstall({ dir, desktop, startMenu, removeOriginal }) {
     fs.mkdirSync(target, { recursive: true });
     if (!alreadyThere) fs.copyFileSync(process.execPath, newExe);
     if (!alreadyThere && fs.existsSync(TOKEN_PATH)) fs.copyFileSync(TOKEN_PATH, path.join(target, 'token.json'));
+    if (!alreadyThere && fs.existsSync(CSS_PATH)) fs.copyFileSync(CSS_PATH, path.join(target, 'custom.css'));
     fs.writeFileSync(path.join(target, 'icon.ico'), readAsset('icon.ico'));
     fs.writeFileSync(path.join(target, 'config.json'), JSON.stringify({ ...config, installed: true, installSkipped: undefined, port: PORT }, null, 2));
   } catch (e) {
@@ -796,7 +824,7 @@ function relaunchFrom(newExe, cleanupPath) {
 function cleanupOldCopy(oldExe) {
   const dir = path.dirname(oldExe);
   if (samePath(dir, DATA_DIR) || !/\.exe$/i.test(oldExe)) return;
-  const files = [oldExe, ...['config.json', 'token.json', 'overlay.log'].map((f) => path.join(dir, f))];
+  const files = [oldExe, ...['config.json', 'token.json', 'custom.css', 'overlay.log'].map((f) => path.join(dir, f))];
   let tries = 0;
   const attempt = () => {
     const left = files.filter((f) => {

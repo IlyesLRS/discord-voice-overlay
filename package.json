@@ -1,6 +1,6 @@
 {
   "name": "discord-voice-overlay",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Overlay Twitch/OBS : membres du salon vocal Discord et qui parle",
   "main": "server.js",
   "scripts": {

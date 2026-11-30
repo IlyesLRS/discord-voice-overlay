@@ -22,6 +22,7 @@
 - **Aucune fenêtre** : le programme tourne en arrière-plan, avec une icône près de l'horloge.
 - **Démarrage avec Windows** en option.
 - **Page de configuration** avec personnalisation et aperçu en direct.
+- **CSS personnalisé** : éditeur intégré, aperçu pendant la frappe, appliqué dans OBS sans actualiser.
 - **Sans installation de dépendances** : un seul `.exe`.
 
 ## Installation
@@ -63,6 +64,32 @@ La page de configuration génère l'URL pour toi, mais tu peux aussi l'écrire �
 | `color=9146ff` | Couleur de l'anneau quand quelqu'un parle |
 
 Exemple : `http://localhost:3000/overlay.html?layout=horizontal&hideSelf=1&color=9146ff`
+
+### CSS personnalisé
+
+Dans la page de configuration, la section **🎨 CSS personnalisé** permet de changer entièrement le style :
+l'aperçu se met à jour pendant que tu tapes, et **Enregistrer** (ou `Ctrl+S`) l'applique dans OBS sans actualiser la source.
+Des exemples prêts à l'emploi sont proposés (néon, sans fond, avatars carrés, grille, police Google Fonts…).
+
+Toute règle écrite remplace le style par défaut, même un simple sélecteur. Exemple :
+
+```css
+:root { --speak: #9146ff; }                 /* couleur quand quelqu'un parle */
+.name { color: #ffd84d; font-size: 18px; }  /* pseudos */
+.user { background: none; }                 /* bulles sans fond */
+.user.self { display: none; }               /* se cacher soi-même */
+```
+
+| Élément | Description |
+|---|---|
+| `#header`, `.channel-name`, `.guild` | Bulle du nom du salon |
+| `#list` | Conteneur de la liste |
+| `.user` | Bulle d'une personne (`.speaking`, `.quiet`, `.muted`, `.deafened`, `.self`) |
+| `.user[data-user-id="…"]` | Une personne précise (ID Discord) |
+| `.avatar-box`, `.avatar`, `.name`, `.icons` | Avatar, pseudo, icônes muet / sourd |
+| `--size`, `--speak`, `--bg`, `--name`, `--text`, `--muted` | Variables de taille et de couleurs |
+
+Le CSS est enregistré dans `custom.css`, dans le dossier d'installation.
 
 ## Questions fréquentes
 
